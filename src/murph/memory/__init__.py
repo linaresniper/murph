@@ -1,0 +1,1 @@
+"""Persistencia ligera de conversaciones."""

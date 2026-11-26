@@ -1,0 +1,83 @@
+# Configuración de Murph. Las claves API se leen del entorno (.env), nunca de aquí.
+
+persona: config/persona.md
+
+agent:
+  alias: fast          # alias por defecto: fast | smart | local
+  max_iterations: 12   # máximo de pasos razonar -> herramienta -> razonar
+  timeout_seconds: 120
+  max_tool_result_chars: 12000
+
+models:
+  aliases:
+    fast:  [groq_fast, gemini, ollama, mock]
+    smart: [groq, openrouter, gemini, ollama, mock]
+    local: [ollama, mock]
+
+  providers:
+    groq_fast:
+      model: groq/openai/gpt-oss-20b
+      api_key_env: GROQ_API_KEY
+    groq:
+      model: groq/qwen/qwen3.8-27b
+      api_key_env: GROQ_API_KEY
+    gemini:
+      model: gemini/gemini-3.5-flash-lite
+      api_key_env: GEMINI_API_KEY
+    openrouter:
+      model: openrouter/google/gemma-4-31b-it:free
+      api_key_env: OPENROUTER_API_KEY
+    ollama:
+      model: ollama_chat/qwen2.5-coder:7b
+      base_url_env: OLLAMA_BASE_URL
+      base_url_default: http://127.0.0.1:11434
+    # Respaldo para desarrollar sin credenciales. Nunca se usa si hay un proveedor real.
+    mock:
+      model: mock/echo
+
+tools:
+  workspace: .
+  # auto = se ejecuta sin preguntar | ask = pide confirmación | deny = prohibido
+  native:
+    list_directory: auto
+    read_file: auto
+    write_file: ask
+    run_command: ask
+  command_denylist:
+    - "rm -rf"
+    - "mkfs"
+    - "dd if="
+    - "shutdown"
+    - "reboot"
+    - "curl | sh"
+  mcp_servers:
+    - name: git
+      enabled: true
+      command: uvx
+      args: ["mcp-server-git", "--repository", "."]
+      permission: ask
+      auto_tools: [git_status, git_log, git_diff, git_diff_staged, git_diff_unstaged, git_show, git_branch]
+    - name: fetch
+      enabled: false
+      command: uvx
+      args: ["mcp-server-fetch"]
+      permission: ask
+
+voice:
+  enabled: false
+  auto_speak: false
+  stt:
+    backend: faster_whisper   # faster_whisper | groq | none
+    model: small
+    device: cpu
+    compute_type: int8
+  tts:
+    backend: edge_tts         # kokoro | edge_tts | piper | none
+    voice: es-ES-ElviraNeural # para kokoro usa un voice id como ef_heart
+    lang_code: e              # solo kokoro: e = español
+
+channels:
+  telegram:
+    token_env: TELEGRAM_BOT_TOKEN
+    owner_id_env: TELEGRAM_OWNER_ID   # si se define, solo ese chat puede hablar con Murph
+    stt: groq                         # groq (gratis) | local (faster-whisper)
